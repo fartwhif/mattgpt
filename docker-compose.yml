@@ -1,0 +1,15 @@
+services:
+  mattgpt:
+    build: .
+    container_name: mattgpt
+    ports:
+      - "8099:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./services.yaml:/app/services.yaml:ro
+    env_file:
+      - .env
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    restart: unless-stopped

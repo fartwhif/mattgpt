@@ -1,0 +1,30 @@
+# Container Dashboard - Service Configuration
+# Each service is a curated entry. Only what's listed shows up.
+
+services:
+  media:
+    - name: grabbytube-web
+      label: GrabbyTube
+      icon: youtube
+      description: YouTube to MP3 converter
+      href: https://grabbytube.esfbc.com
+
+    - name: drivepod-web
+      label: DrivePod
+      icon: podcast
+      description: Podcast hosting
+      href: https://drivepod.esfbc.com
+
+  infra:
+    - name: portainer
+      label: Portainer
+      icon: docker
+      description: Container management
+      href: http://localhost:9000
+
+  ai:
+    - name: llm-server
+      label: LLM Inference
+      icon: brain
+      description: Local model serving
+      href: http://localhost:8080

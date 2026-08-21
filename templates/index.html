@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Container Dashboard</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--card:#12121a;--border:#1e1e2e;--text:#e0e0e8;--muted:#6b6b80;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--accent:#8b5cf6}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh;padding:2rem}
+
+/* Auth screen */
+#auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh}
+.auth-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2.5rem 3rem;text-align:center;max-width:360px;width:100%}
+.auth-box h1{font-size:1.25rem;font-weight:600;margin-bottom:.5rem}
+.auth-box p{font-size:.8rem;color:var(--muted);margin-bottom:1.5rem}
+.auth-box input{width:100%;padding:10px 14px;background:#0a0a0f;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.9rem;outline:none;margin-bottom:.75rem}
+.auth-box input:focus{border-color:var(--accent)}
+.auth-box button{width:100%;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:.9rem;font-weight:500;cursor:pointer;transition:opacity .15s}
+.auth-box button:hover{opacity:.8}
+.auth-err{color:var(--red);font-size:.8rem;margin-top:.5rem;display:none}
+
+/* Dashboard */
+#dashboard{display:none}
+h1.title{font-size:1.5rem;font-weight:600;margin-bottom:.25rem;letter-spacing:-.02em}
+.subtitle{color:var(--muted);font-size:.85rem;margin-bottom:2rem;display:flex;justify-content:space-between;align-items:center}
+.logout-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:6px;font-size:.75rem;cursor:pointer}
+.logout-btn:hover{color:var(--text);border-color:#2a2a3e}
+
+.gpu-bar{display:flex;gap:1rem;margin-bottom:2rem;flex-wrap:wrap}
+.gpu-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem 1.5rem;min-width:320px;flex:1}
+.gpu-card h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.75rem}
+.gpu-row{display:flex;align-items:center;gap:1rem;margin-bottom:.5rem}
+.gpu-label{font-size:.8rem;color:var(--muted);min-width:60px}
+.gpu-val{font-size:.9rem;font-weight:500;font-variant-numeric:tabular-nums}
+.gpu-bar-track{flex:1;height:6px;background:#1a1a2a;border-radius:3px;overflow:hidden}
+.gpu-bar-fill{height:100%;border-radius:3px;transition:width .3s}
+.gpu-bar-fill.green{background:var(--green)}.gpu-bar-fill.amber{background:var(--amber)}.gpu-bar-fill.red{background:var(--red)}
+.gpu-stats{display:flex;gap:1.5rem;margin-top:.5rem;font-size:.8rem;color:var(--muted)}
+
+.group{margin-bottom:2rem}
+.group-title{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.75rem;padding-left:.25rem}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;display:flex;flex-direction:column;gap:.75rem;transition:border-color .2s}
+.card:hover{border-color:#2a2a3e}
+.card-top{display:flex;align-items:center;gap:.75rem}
+.card-icon{font-size:1.5rem;width:36px;text-align:center}
+.card-name{font-weight:600;font-size:.95rem}
+.card-status{margin-left:auto;font-size:.7rem;padding:3px 8px;border-radius:6px;font-weight:500}
+.card-status.running{background:#162e1a;color:var(--green)}
+.card-status.stopped,.card-status.exited{background:#2e1616;color:var(--red)}
+.card-status.not_found{background:#2e2a16;color:var(--amber)}
+.card-status.docker_unavailable{background:#1a1a2e;color:var(--muted)}
+.card-desc{font-size:.8rem;color:var(--muted);line-height:1.4}
+.card-meta{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.card-links{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.card-links a{color:var(--blue);text-decoration:none;font-size:.8rem;padding:2px 6px;border-radius:4px;transition:background .15s}
+.card-links a:hover{background:#1a1a2e}
+.card-actions{display:flex;gap:.5rem;margin-top:auto;padding-top:.5rem}
+.btn{padding:5px 12px;border:none;border-radius:6px;font-size:.75rem;font-weight:500;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.8}
+.btn-start{background:#163a1a;color:var(--green)}
+.btn-stop{background:#3a1616;color:var(--red)}
+.btn-restart{background:#1a1a3a;color:var(--accent)}
+.btn:disabled{opacity:.3;cursor:not-allowed}
+.no-gpu{text-align:center;color:var(--muted);padding:2rem;font-style:italic}
+.refresh{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--card);border:1px solid var(--border);color:var(--muted);padding:8px 16px;border-radius:8px;font-size:.8rem;cursor:pointer}
+.refresh:hover{color:var(--text);border-color:#2a2a3e}
+</style>
+</head>
+<body>
+
+<!-- Auth screen -->
+<div id="auth-screen">
+  <div class="auth-box">
+    <h1>Container Dashboard</h1>
+    <p>Enter access key to continue</p>
+    <input type="password" id="key-input" placeholder="Access key" autocomplete="off">
+    <button id="key-submit">Unlock</button>
+    <div class="auth-err" id="auth-err">Invalid key</div>
+  </div>
+</div>
+
+<!-- Dashboard (hidden until auth) -->
+<div id="dashboard">
+  <h1 class="title">Container Dashboard</h1>
+  <p class="subtitle">
+    <span>Curated services &amp; GPU status</span>
+    <button class="logout-btn" onclick="logout()">Lock</button>
+  </p>
+  <div id="gpu-section" class="gpu-bar"></div>
+  <div id="services-section"></div>
+</div>
+
+<button class="refresh" id="refresh-btn" style="display:none" onclick="loadData()">↻ Refresh</button>
+
+<script>
+const KEY_STORAGE = "cdash_key";
+const HAS_KEY = {{ 'true' if has_key else 'false' }};
+
+let authKey = "";
+
+function showAuth() {
+  document.getElementById("auth-screen").style.display = "flex";
+  document.getElementById("dashboard").style.display = "none";
+  document.getElementById("refresh-btn").style.display = "none";
+}
+
+function showDashboard() {
+  document.getElementById("auth-screen").style.display = "none";
+  document.getElementById("dashboard").style.display = "block";
+  document.getElementById("refresh-btn").style.display = "block";
+}
+
+async function verifyKey(key) {
+  const r = await fetch("/api/auth", {
+    method: "POST",
+    body: key,
+    headers: {"Content-Type": "text/plain"}
+  });
+  const d = await r.json();
+  return d.ok === true;
+}
+
+async function tryAuth() {
+  const saved = localStorage.getItem(KEY_STORAGE);
+  if (saved && HAS_KEY) {
+    const ok = await verifyKey(saved);
+    if (ok) {
+      authKey = saved;
+      showDashboard();
+      loadData();
+      return;
+    }
+  }
+  showAuth();
+}
+
+// Login flow
+async function login() {
+  const input = document.getElementById("key-input");
+  const err = document.getElementById("auth-err");
+  const key = input.value.trim();
+  if (!key) { err.style.display = "block"; err.textContent = "Enter a key"; return; }
+
+  const ok = await verifyKey(key);
+  if (ok) {
+    authKey = key;
+    localStorage.setItem(KEY_STORAGE, key);
+    err.style.display = "none";
+    showDashboard();
+    loadData();
+  } else {
+    err.style.display = "block";
+    err.textContent = "Invalid key";
+  }
+}
+
+function logout() {
+  authKey = "";
+  localStorage.removeItem(KEY_STORAGE);
+  showAuth();
+  document.getElementById("key-input").value = "";
+}
+
+// Fetch dashboard data
+async function loadData() {
+  const r = await fetch("/api/data", {
+    headers: {"Authorization": "Bearer " + authKey}
+  });
+  if (r.status === 401) { logout(); return; }
+  const d = await r.json();
+  renderGPU(d.gpus);
+  renderServices(d.services);
+}
+
+function barClass(pct) {
+  return pct < 60 ? "green" : pct < 85 ? "amber" : "red";
+}
+
+function renderGPU(gpus) {
+  const el = document.getElementById("gpu-section");
+  if (!gpus || gpus.length === 0) {
+    el.innerHTML = '<div class="gpu-card"><h2>GPU</h2><p class="no-gpu">nvidia-smi not available</p></div>';
+    return;
+  }
+  el.innerHTML = gpus.map((g, i) => `
+    <div class="gpu-card">
+      <h2>NVIDIA GPU — ${i + 1}</h2>
+      <div class="gpu-row">
+        <span class="gpu-label">VRAM</span>
+        <span class="gpu-val">${g.used_gb} / ${g.total_gb} GB</span>
+        <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(g.pct)}" style="width:${g.pct}%"></div></div>
+      </div>
+      <div class="gpu-row">
+        <span class="gpu-label">Util</span>
+        <span class="gpu-val">${g.util_pct}%</span>
+        <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(g.util_pct)}" style="width:${g.util_pct}%"></div></div>
+      </div>
+      <div class="gpu-stats">
+        <span>${g.temp_c}°C</span>
+        <span>${g.pct}% VRAM used</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderServices(groups) {
+  const el = document.getElementById("services-section");
+  el.innerHTML = groups.map(g => `
+    <div class="group">
+      <div class="group-title">${g.name}</div>
+      <div class="row">
+        ${g.services.map(s => {
+          const st = s.status;
+          const cls = st.state === "running" ? "running" : st.state === "exited" ? "stopped" : st.state;
+          let actions = "";
+          if (st.state === "running")
+            actions = `<button class="btn btn-stop" onclick="doAction('${s.name}','stop')">Stop</button>
+                        <button class="btn btn-restart" onclick="doAction('${s.name}','restart')">Restart</button>`;
+          else if (st.state === "exited")
+            actions = `<button class="btn btn-start" onclick="doAction('${s.name}','start')">Start</button>`;
+          return `
+            <div class="card">
+              <div class="card-top">
+                <span class="card-icon">${s.icon}</span>
+                <span class="card-name">${s.label}</span>
+                <span class="card-status ${cls}">${st.state}</span>
+              </div>
+              ${s.description ? `<p class="card-desc">${s.description}</p>` : ""}
+              ${s.href ? `<div class="card-links"><a href="${s.href}" target="_blank">🔗 ${s.href}</a></div>` : ""}
+              ${st.image && st.image !== "-" ? `<div class="card-meta">Image: ${st.image}</div>` : ""}
+              <div class="card-actions">${actions}</div>
+            </div>`;
+        }).join("")}
+      </div>
+    </div>
+  `).join("");
+}
+
+async function doAction(name, act) {
+  const r = await fetch(`/api/container/${name}/action?action=${act}`, {
+    method: "POST",
+    headers: {"Authorization": "Bearer " + authKey}
+  });
+  if (r.status === 401) { logout(); return; }
+  const d = await r.json();
+  if (d.ok) setTimeout(loadData, 600);
+  else alert(d.error);
+}
+
+// Wire up auth form
+document.getElementById("key-submit").addEventListener("click", login);
+document.getElementById("key-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") login();
+});
+
+// Init
+tryAuth();
+</script>
+</body>
+</html>
