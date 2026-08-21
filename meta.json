@@ -1,0 +1,56 @@
+{
+  "qwen27b-mtp": {
+    "locked": true,
+    "model": "Qwen3.6",
+    "params": "27B",
+    "config": "MTP",
+    "capability": "text",
+    "context": "262144",
+    "tps": "110",
+    "url": "https://qwen36mtp27b.mattgpt.esfbc.com/",
+    "key": "a24501767075e1824ae9b8fe92e42177580e0bdf7cc9a443dfe4b13293230f4d"
+  },
+  "qwen2-vl-7b": {
+    "locked": true,
+    "url": "https://qwen2vl7b.mattgpt.esfbc.com/",
+    "model": "Qwen2-VL",
+    "capability": "Image-Text-to-Text",
+    "params": "7B",
+    "config": "VBR",
+    "context": "262144",
+    "key": "a24501767075e1824ae9b8fe92e42177580e0bdf7cc9a443dfe4b13293230f4d"
+  },
+  "qwen38-27b": {
+    "locked": true,
+    "url": "https://qwen38-27b.mattgpt.esfbc.com/",
+    "context": "208896",
+    "config": "Max context",
+    "params": "27B",
+    "model": "Qwen3.8",
+    "capability": "Text-to-Text",
+    "tps": "54",
+    "key": "a24501767075e1824ae9b8fe92e42177580e0bdf7cc9a443dfe4b13293230f4d"
+  },
+  "qwen38-27b-mtp": {
+    "locked": true,
+    "url": "https://qwen38-27b-mtp.mattgpt.esfbc.com/",
+    "model": "Qwen3.8",
+    "params": "27B",
+    "config": "MTP, no vision",
+    "context": "131072",
+    "tps": "103",
+    "capability": "Text-to-Text",
+    "key": "a24501767075e1824ae9b8fe92e42177580e0bdf7cc9a443dfe4b13293230f4d"
+  },
+  "qwen38-27b-vision-mtp": {
+    "locked": true,
+    "url": "https://qwen38-27b-vision-mtp.mattgpt.esfbc.com/",
+    "capability": "Image-Text-to-Text",
+    "context": "65536",
+    "tps": "92",
+    "config": "MTP,Vision",
+    "params": "27B",
+    "model": "Qwen3.8",
+    "key": "a24501767075e1824ae9b8fe92e42177580e0bdf7cc9a443dfe4b13293230f4d"
+  }
+}

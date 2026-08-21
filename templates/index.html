@@ -122,9 +122,11 @@ tr.row-gated{opacity:.55}
 
 <script>
 const KEY_STORAGE = "cdash_key";
-const META_STORAGE = "cdash_meta";
 const HAS_KEY = {{ 'true' if has_key else 'false' }};
 let authKey = "";
+let serverMeta = {};
+let metaDirty = false;
+let metaTimer = null;
 let copyMap = {}; // index -> raw value for copy buttons
 
 // ---- Auth ----
@@ -156,15 +158,23 @@ async function login() {
 }
 function logout() { authKey=""; localStorage.removeItem(KEY_STORAGE); showAuth(); document.getElementById("key-input").value=""; }
 
-// ---- Meta (per-container edits) ----
-function loadMeta() { try { return JSON.parse(localStorage.getItem(META_STORAGE)) || {}; } catch { return {}; } }
-function saveMeta(m) { localStorage.setItem(META_STORAGE, JSON.stringify(m)); }
+// ---- Meta (server-side) ----
+function flushMeta() { metaDirty = false; }
+function queueMetaSave() {
+  metaDirty = true;
+  if (metaTimer) clearTimeout(metaTimer);
+  metaTimer = setTimeout(() => {
+    fetch("/api/meta", {method:"PUT", headers:{"Authorization":"Bearer "+authKey,"Content-Type":"application/json"}, body:JSON.stringify(serverMeta)});
+    flushMeta();
+  }, 400);
+}
 
 // ---- Data ----
 async function loadData() {
   const r = await fetch("/api/data", {headers:{"Authorization":"Bearer "+authKey}});
   if (r.status===401) { logout(); return; }
   const d = await r.json();
+  serverMeta = d.meta || {};
   renderGPU(d.gpus);
   renderTable(d.containers, d.allowed_order || []);
 }
@@ -188,7 +198,7 @@ function esc(s) { const d=document.createElement('div'); d.textContent=s||""; re
 
 function renderTable(containers, allowedOrder) {
   const el = document.getElementById("containers-section");
-  const meta = loadMeta();
+  const meta = serverMeta;
   const all = [...(containers.running||[]), ...(containers.stopped||[])];
 
   if (!all.length) { el.innerHTML='<p class="no-data">No containers found</p>'; return; }
@@ -214,7 +224,7 @@ function renderTable(containers, allowedOrder) {
   let html = '<div class="section"><div class="section-title">All Containers <span class="section-count">'+all.length+'</span></div>';
   html += '<div class="tbl-wrap"><table><thead><tr>';
   html += '<th>Lock</th><th>Name</th><th>Status</th><th>Image</th><th>Ports</th>';
-  html += '<th>Config</th><th>Capability</th><th>Context</th><th>TPS</th><th>URL</th><th>Key</th>';
+  html += '<th>Model</th><th>Params</th><th>Config</th><th>Capability</th><th>Context</th><th>TPS</th><th>URL</th><th>Key</th>';
   html += '<th>Allowed</th><th>Actions</th></tr></thead><tbody>';
 
   all.forEach(c => {
@@ -244,6 +254,9 @@ function renderTable(containers, allowedOrder) {
     const url = m.url || "";
     const key = m.key || "";
 
+    const model = m.model || "";
+    const params = m.params || "";
+
     const ports = (c.ports||[]).join(", ");
 
     const isAllowed = c.allowed === true;
@@ -269,6 +282,8 @@ function renderTable(containers, allowedOrder) {
       <td><span class="badge ${c.state}">${esc(c.state)}</span></td>
       <td style="color:var(--muted);font-size:.75rem">${esc(c.image)}</td>
       <td style="color:var(--blue);font-size:.75rem">${esc(ports)}</td>
+      <td class="edit-cell">${editField("model", model, 100)}</td>
+      <td class="edit-cell">${editField("params", params, 60)}</td>
       <td class="edit-cell">${editField("config", cfg, 80)}</td>
       <td class="edit-cell">${editField("capability", cap, 80)}</td>
       <td class="edit-cell">${editField("context", ctx, 60)}</td>
@@ -285,17 +300,15 @@ function renderTable(containers, allowedOrder) {
 }
 
 function saveField(name, col, val) {
-  const meta = loadMeta();
-  if (!meta[name]) meta[name] = {};
-  meta[name][col] = val;
-  saveMeta(meta);
+  if (!serverMeta[name]) serverMeta[name] = {};
+  serverMeta[name][col] = val;
+  queueMetaSave();
 }
 
 function toggleLock(name) {
-  const meta = loadMeta();
-  if (!meta[name]) meta[name] = {};
-  meta[name].locked = !(meta[name].locked !== false);
-  saveMeta(meta);
+  if (!serverMeta[name]) serverMeta[name] = {};
+  serverMeta[name].locked = !(serverMeta[name].locked !== false);
+  queueMetaSave();
   loadData();
 }
 

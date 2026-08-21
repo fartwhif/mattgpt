@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 from pathlib import Path
@@ -21,6 +22,8 @@ jinja_env = Environment(
 )
 
 _docker_client = None
+
+META_FILE = BASE_DIR / "meta.json"
 
 
 def get_docker():
@@ -113,6 +116,19 @@ def list_containers():
     return {"running": running, "stopped": stopped}, True
 
 
+def load_meta():
+    if META_FILE.exists():
+        try:
+            return json.loads(META_FILE.read_text())
+        except Exception:
+            return {}
+    return {}
+
+
+def save_meta(data: dict):
+    META_FILE.write_text(json.dumps(data, indent=2))
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
     tmpl = jinja_env.get_template("index.html")
@@ -131,7 +147,16 @@ def api_data(authorization: str = Header(None)):
         "containers": containers,
         "allowed_order": allowed_order,
         "docker_available": docker_available,
+        "meta": load_meta(),
     }
+
+
+@app.put("/api/meta")
+async def api_meta_update(request: Request, authorization: str = Header(None)):
+    require_auth(authorization)
+    body = json.loads(await request.body())
+    save_meta(body)
+    return {"ok": True}
 
 
 @app.post("/api/container/{name}/action")
