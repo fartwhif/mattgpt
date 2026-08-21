@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Container Dashboard</title>
+<title>mattgpt</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#0a0a0f;--card:#12121a;--border:#1e1e2e;--text:#e0e0e8;--muted:#6b6b80;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--accent:#8b5cf6}
+:root{--bg:#0a0a0f;--card:#12121a;--border:#1e1e2e;--text:#e0e0e8;--muted:#6b6b80;--green:#22c55e;--red:#ef4444;--amber:#f59e0b;--blue:#3b82f6;--accent:#8b5cf6;--row:#0e0e16;--row-hover:#16161f}
 body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh;padding:2rem}
 
-/* Auth screen */
+/* Auth */
 #auth-screen{display:flex;align-items:center;justify-content:center;min-height:100vh}
 .auth-box{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2.5rem 3rem;text-align:center;max-width:360px;width:100%}
 .auth-box h1{font-size:1.25rem;font-weight:600;margin-bottom:.5rem}
 .auth-box p{font-size:.8rem;color:var(--muted);margin-bottom:1.5rem}
 .auth-box input{width:100%;padding:10px 14px;background:#0a0a0f;border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.9rem;outline:none;margin-bottom:.75rem}
 .auth-box input:focus{border-color:var(--accent)}
-.auth-box button{width:100%;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:.9rem;font-weight:500;cursor:pointer;transition:opacity .15s}
+.auth-box button{width:100%;padding:10px;background:var(--accent);border:none;border-radius:8px;color:#fff;font-size:.9rem;font-weight:500;cursor:pointer}
 .auth-box button:hover{opacity:.8}
 .auth-err{color:var(--red);font-size:.8rem;margin-top:.5rem;display:none}
 
@@ -27,6 +27,7 @@ h1.title{font-size:1.5rem;font-weight:600;margin-bottom:.25rem;letter-spacing:-.
 .logout-btn{background:none;border:1px solid var(--border);color:var(--muted);padding:4px 10px;border-radius:6px;font-size:.75rem;cursor:pointer}
 .logout-btn:hover{color:var(--text);border-color:#2a2a3e}
 
+/* GPU */
 .gpu-bar{display:flex;gap:1rem;margin-bottom:2rem;flex-wrap:wrap}
 .gpu-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem 1.5rem;min-width:320px;flex:1}
 .gpu-card h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.75rem}
@@ -34,46 +35,70 @@ h1.title{font-size:1.5rem;font-weight:600;margin-bottom:.25rem;letter-spacing:-.
 .gpu-label{font-size:.8rem;color:var(--muted);min-width:60px}
 .gpu-val{font-size:.9rem;font-weight:500;font-variant-numeric:tabular-nums}
 .gpu-bar-track{flex:1;height:6px;background:#1a1a2a;border-radius:3px;overflow:hidden}
-.gpu-bar-fill{height:100%;border-radius:3px;transition:width .3s}
+.gpu-bar-fill{height:100%;border-radius:3px}
 .gpu-bar-fill.green{background:var(--green)}.gpu-bar-fill.amber{background:var(--amber)}.gpu-bar-fill.red{background:var(--red)}
 .gpu-stats{display:flex;gap:1.5rem;margin-top:.5rem;font-size:.8rem;color:var(--muted)}
 
-.group{margin-bottom:2rem}
-.group-title{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.75rem;padding-left:.25rem}
-.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1rem}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;display:flex;flex-direction:column;gap:.75rem;transition:border-color .2s}
-.card:hover{border-color:#2a2a3e}
-.card-top{display:flex;align-items:center;gap:.75rem}
-.card-icon{font-size:1.5rem;width:36px;text-align:center}
-.card-name{font-weight:600;font-size:.95rem}
-.card-status{margin-left:auto;font-size:.7rem;padding:3px 8px;border-radius:6px;font-weight:500}
-.card-status.running{background:#162e1a;color:var(--green)}
-.card-status.stopped,.card-status.exited{background:#2e1616;color:var(--red)}
-.card-status.not_found{background:#2e2a16;color:var(--amber)}
-.card-status.docker_unavailable{background:#1a1a2e;color:var(--muted)}
-.card-desc{font-size:.8rem;color:var(--muted);line-height:1.4}
-.card-meta{font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.card-links{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
-.card-links a{color:var(--blue);text-decoration:none;font-size:.8rem;padding:2px 6px;border-radius:4px;transition:background .15s}
-.card-links a:hover{background:#1a1a2e}
-.card-actions{display:flex;gap:.5rem;margin-top:auto;padding-top:.5rem}
-.btn{padding:5px 12px;border:none;border-radius:6px;font-size:.75rem;font-weight:500;cursor:pointer;transition:opacity .15s}
+/* Section headers */
+.section{margin-bottom:1.5rem}
+.section-title{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.5rem;padding-left:.25rem;display:flex;align-items:center;gap:.5rem}
+.section-count{background:#1a1a2e;padding:1px 7px;border-radius:10px;font-size:.65rem}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+thead{background:var(--card)}
+th{padding:10px 12px;text-align:left;font-weight:600;font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 12px;border-bottom:1px solid var(--border);vertical-align:middle;white-space:nowrap}
+tr:last-child td{border-bottom:none}
+tbody tr{background:var(--row);transition:background .1s}
+tbody tr:hover{background:var(--row-hover)}
+
+/* Status badges */
+.badge{display:inline-block;font-size:.65rem;padding:2px 7px;border-radius:5px;font-weight:600}
+.badge.running{background:#162e1a;color:var(--green)}
+.badge.exited,.badge.created,.badge.dead,.badge.restarting,.badge.removing,.badge.paused{background:#2e1616;color:var(--red)}
+.badge.unknown{background:#1a1a2e;color:var(--muted)}
+
+/* Lock toggle */
+.lock-toggle{cursor:pointer;font-size:1rem;user-select:none;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;border:1px solid var(--border);background:transparent;transition:all .15s}
+.lock-toggle:hover{background:#1a1a2e}
+.lock-toggle.unlocked{border-color:var(--accent);color:var(--accent)}
+
+/* Editable cells */
+.edit-cell{min-width:60px}
+.edit-input{width:100%;min-width:60px;padding:4px 6px;background:#0a0a0f;border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:.8rem;font-family:inherit;outline:none}
+.edit-input:focus{border-color:var(--accent)}
+.edit-static{color:var(--muted);font-size:.8rem}
+
+/* Action buttons */
+.btn{padding:4px 10px;border:none;border-radius:5px;font-size:.7rem;font-weight:500;cursor:pointer;transition:opacity .15s}
 .btn:hover{opacity:.8}
 .btn-start{background:#163a1a;color:var(--green)}
 .btn-stop{background:#3a1616;color:var(--red)}
 .btn-restart{background:#1a1a3a;color:var(--accent)}
 .btn:disabled{opacity:.3;cursor:not-allowed}
-.no-gpu{text-align:center;color:var(--muted);padding:2rem;font-style:italic}
+.btn:disabled:hover{opacity:.3}
+
+/* Allowed badge */
+.allowed-badge{display:inline-block;font-size:.6rem;padding:1px 5px;border-radius:3px;font-weight:600;margin-left:4px}
+.allowed-badge.yes{background:#163a1a;color:var(--green)}
+.allowed-badge.no{background:#1a1a2e;color:var(--muted)}
+
+/* Row dimming for non-allowed */
+tr.row-gated{opacity:.55}
+
+/* Misc */
+.no-data{text-align:center;color:var(--muted);padding:2rem;font-style:italic}
 .refresh{position:fixed;bottom:1.5rem;right:1.5rem;background:var(--card);border:1px solid var(--border);color:var(--muted);padding:8px 16px;border-radius:8px;font-size:.8rem;cursor:pointer}
 .refresh:hover{color:var(--text);border-color:#2a2a3e}
 </style>
 </head>
 <body>
 
-<!-- Auth screen -->
 <div id="auth-screen">
   <div class="auth-box">
-    <h1>Container Dashboard</h1>
+    <h1>mattgpt</h1>
     <p>Enter access key to continue</p>
     <input type="password" id="key-input" placeholder="Access key" autocomplete="off">
     <button id="key-submit">Unlock</button>
@@ -81,181 +106,183 @@ h1.title{font-size:1.5rem;font-weight:600;margin-bottom:.25rem;letter-spacing:-.
   </div>
 </div>
 
-<!-- Dashboard (hidden until auth) -->
 <div id="dashboard">
-  <h1 class="title">Container Dashboard</h1>
+  <h1 class="title">mattgpt</h1>
   <p class="subtitle">
-    <span>Curated services &amp; GPU status</span>
+    <span>Container dashboard &amp; GPU status</span>
     <button class="logout-btn" onclick="logout()">Lock</button>
   </p>
   <div id="gpu-section" class="gpu-bar"></div>
-  <div id="services-section"></div>
+  <div id="containers-section"></div>
 </div>
 
 <button class="refresh" id="refresh-btn" style="display:none" onclick="loadData()">↻ Refresh</button>
 
 <script>
 const KEY_STORAGE = "cdash_key";
+const META_STORAGE = "cdash_meta";
 const HAS_KEY = {{ 'true' if has_key else 'false' }};
-
 let authKey = "";
 
+// ---- Auth ----
 function showAuth() {
   document.getElementById("auth-screen").style.display = "flex";
   document.getElementById("dashboard").style.display = "none";
   document.getElementById("refresh-btn").style.display = "none";
 }
-
 function showDashboard() {
   document.getElementById("auth-screen").style.display = "none";
   document.getElementById("dashboard").style.display = "block";
   document.getElementById("refresh-btn").style.display = "block";
 }
-
 async function verifyKey(key) {
-  const r = await fetch("/api/auth", {
-    method: "POST",
-    body: key,
-    headers: {"Content-Type": "text/plain"}
-  });
-  const d = await r.json();
-  return d.ok === true;
+  const r = await fetch("/api/auth", {method:"POST", body:key, headers:{"Content-Type":"text/plain"}});
+  return (await r.json()).ok === true;
 }
-
 async function tryAuth() {
   const saved = localStorage.getItem(KEY_STORAGE);
-  if (saved && HAS_KEY) {
-    const ok = await verifyKey(saved);
-    if (ok) {
-      authKey = saved;
-      showDashboard();
-      loadData();
-      return;
-    }
-  }
+  if (saved && HAS_KEY && await verifyKey(saved)) { authKey = saved; showDashboard(); loadData(); return; }
   showAuth();
 }
-
-// Login flow
 async function login() {
-  const input = document.getElementById("key-input");
-  const err = document.getElementById("auth-err");
-  const key = input.value.trim();
-  if (!key) { err.style.display = "block"; err.textContent = "Enter a key"; return; }
-
-  const ok = await verifyKey(key);
-  if (ok) {
-    authKey = key;
-    localStorage.setItem(KEY_STORAGE, key);
-    err.style.display = "none";
-    showDashboard();
-    loadData();
-  } else {
-    err.style.display = "block";
-    err.textContent = "Invalid key";
-  }
+  const inp = document.getElementById("key-input"), err = document.getElementById("auth-err");
+  const key = inp.value.trim();
+  if (!key) { err.style.display="block"; err.textContent="Enter a key"; return; }
+  if (await verifyKey(key)) { authKey=key; localStorage.setItem(KEY_STORAGE,key); err.style.display="none"; showDashboard(); loadData(); }
+  else { err.style.display="block"; err.textContent="Invalid key"; }
 }
+function logout() { authKey=""; localStorage.removeItem(KEY_STORAGE); showAuth(); document.getElementById("key-input").value=""; }
 
-function logout() {
-  authKey = "";
-  localStorage.removeItem(KEY_STORAGE);
-  showAuth();
-  document.getElementById("key-input").value = "";
-}
+// ---- Meta (per-container edits) ----
+function loadMeta() { try { return JSON.parse(localStorage.getItem(META_STORAGE)) || {}; } catch { return {}; } }
+function saveMeta(m) { localStorage.setItem(META_STORAGE, JSON.stringify(m)); }
 
-// Fetch dashboard data
+// ---- Data ----
 async function loadData() {
-  const r = await fetch("/api/data", {
-    headers: {"Authorization": "Bearer " + authKey}
-  });
-  if (r.status === 401) { logout(); return; }
+  const r = await fetch("/api/data", {headers:{"Authorization":"Bearer "+authKey}});
+  if (r.status===401) { logout(); return; }
   const d = await r.json();
   renderGPU(d.gpus);
-  renderServices(d.services);
+  renderTable(d.containers);
 }
 
-function barClass(pct) {
-  return pct < 60 ? "green" : pct < 85 ? "amber" : "red";
-}
-
+// ---- GPU ----
+function barClass(p) { return p<60?"green":p<85?"amber":"red"; }
 function renderGPU(gpus) {
   const el = document.getElementById("gpu-section");
-  if (!gpus || gpus.length === 0) {
-    el.innerHTML = '<div class="gpu-card"><h2>GPU</h2><p class="no-gpu">nvidia-smi not available</p></div>';
-    return;
-  }
-  el.innerHTML = gpus.map((g, i) => `
-    <div class="gpu-card">
-      <h2>NVIDIA GPU — ${i + 1}</h2>
-      <div class="gpu-row">
-        <span class="gpu-label">VRAM</span>
-        <span class="gpu-val">${g.used_gb} / ${g.total_gb} GB</span>
-        <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(g.pct)}" style="width:${g.pct}%"></div></div>
-      </div>
-      <div class="gpu-row">
-        <span class="gpu-label">Util</span>
-        <span class="gpu-val">${g.util_pct}%</span>
-        <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(g.util_pct)}" style="width:${g.util_pct}%"></div></div>
-      </div>
-      <div class="gpu-stats">
-        <span>${g.temp_c}°C</span>
-        <span>${g.pct}% VRAM used</span>
-      </div>
-    </div>
-  `).join("");
+  if (!gpus||!gpus.length) { el.innerHTML='<div class="gpu-card"><h2>GPU</h2><p class="no-data">nvidia-smi not available</p></div>'; return; }
+  el.innerHTML = gpus.map((g,i)=>`
+    <div class="gpu-card"><h2>GPU ${i+1}</h2>
+    <div class="gpu-row"><span class="gpu-label">VRAM</span><span class="gpu-val">${g.used_gb}/${g.total_gb} GB</span>
+      <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(g.pct)}" style="width:${g.pct}%"></div></div></div>
+    <div class="gpu-row"><span class="gpu-label">Util</span><span class="gpu-val">${g.util_pct}%</span>
+      <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(g.util_pct)}" style="width:${g.util_pct}%"></div></div></div>
+    <div class="gpu-stats"><span>${g.temp_c}°C</span><span>${g.pct}% VRAM</span></div></div>`).join("");
 }
 
-function renderServices(groups) {
-  const el = document.getElementById("services-section");
-  el.innerHTML = groups.map(g => `
-    <div class="group">
-      <div class="group-title">${g.name}</div>
-      <div class="row">
-        ${g.services.map(s => {
-          const st = s.status;
-          const cls = st.state === "running" ? "running" : st.state === "exited" ? "stopped" : st.state;
-          let actions = "";
-          if (st.state === "running")
-            actions = `<button class="btn btn-stop" onclick="doAction('${s.name}','stop')">Stop</button>
-                        <button class="btn btn-restart" onclick="doAction('${s.name}','restart')">Restart</button>`;
-          else if (st.state === "exited")
-            actions = `<button class="btn btn-start" onclick="doAction('${s.name}','start')">Start</button>`;
-          return `
-            <div class="card">
-              <div class="card-top">
-                <span class="card-icon">${s.icon}</span>
-                <span class="card-name">${s.label}</span>
-                <span class="card-status ${cls}">${st.state}</span>
-              </div>
-              ${s.description ? `<p class="card-desc">${s.description}</p>` : ""}
-              ${s.href ? `<div class="card-links"><a href="${s.href}" target="_blank">🔗 ${s.href}</a></div>` : ""}
-              ${st.image && st.image !== "-" ? `<div class="card-meta">Image: ${st.image}</div>` : ""}
-              <div class="card-actions">${actions}</div>
-            </div>`;
-        }).join("")}
-      </div>
-    </div>
-  `).join("");
-}
+// ---- Table ----
+function esc(s) { const d=document.createElement('div'); d.textContent=s||""; return d.innerHTML; }
 
-async function doAction(name, act) {
-  const r = await fetch(`/api/container/${name}/action?action=${act}`, {
-    method: "POST",
-    headers: {"Authorization": "Bearer " + authKey}
+function renderTable(containers) {
+  const el = document.getElementById("containers-section");
+  const meta = loadMeta();
+  const all = [...(containers.running||[]), ...(containers.stopped||[])];
+
+  if (!all.length) { el.innerHTML='<p class="no-data">No containers found</p>'; return; }
+
+  let html = '<div class="section"><div class="section-title">All Containers <span class="section-count">'+all.length+'</span></div>';
+  html += '<div class="tbl-wrap"><table><thead><tr>';
+  html += '<th>Lock</th><th>Name</th><th>Status</th><th>Image</th><th>Ports</th>';
+  html += '<th>Config</th><th>Capability</th><th>Context</th><th>TPS</th><th>URL</th><th>Key</th>';
+  html += '<th>Allowed</th><th>Actions</th></tr></thead><tbody>';
+
+  all.forEach(c => {
+    const m = meta[c.name] || {};
+    const locked = m.locked !== false; // default locked
+    const lockIcon = locked ? "🔒" : "🔓";
+    const lockCls = locked ? "" : "unlocked";
+
+    const editField = (col, val, w) => {
+      if (locked) return `<span class="edit-static">${esc(val||"")}</span>`;
+      return `<input class="edit-input" style="min-width:${w}" value="${esc(val||'')}" onchange="saveField('${esc(c.name)}','${col}',this.value)">`;
+    };
+
+    const cfg = m.config || "";
+    const cap = m.capability || "";
+    const ctx = m.context || "";
+    const tps = m.tps || "";
+    const url = m.url || "";
+    const key = m.key || "";
+
+    const ports = (c.ports||[]).join(", ");
+
+    const isAllowed = c.allowed === true;
+    const rowCls = isAllowed ? "" : "row-gated";
+    const allowedBadge = isAllowed
+      ? '<span class="allowed-badge yes">✓</span>'
+      : '<span class="allowed-badge no">✗</span>';
+
+    let actions = "";
+    if (isAllowed) {
+      if (c.state==="running")
+        actions = `<button class="btn btn-stop" onclick="doAction('${esc(c.name)}','stop')">Stop</button>
+                   <button class="btn btn-restart" onclick="doAction('${esc(c.name)}','restart')">Restart</button>`;
+      else
+        actions = `<button class="btn btn-start" onclick="doAction('${esc(c.name)}','start')">Start</button>`;
+    } else {
+      actions = `<button class="btn btn-stop" disabled title="Not in allowlist">—</button>`;
+    }
+
+    html += `<tr class="${rowCls}">
+      <td><button class="lock-toggle ${lockCls}" onclick="toggleLock('${esc(c.name)}')" title="Lock/unlock edits">${lockIcon}</button></td>
+      <td style="font-weight:600">${esc(c.name)}</td>
+      <td><span class="badge ${c.state}">${esc(c.state)}</span></td>
+      <td style="color:var(--muted);font-size:.75rem">${esc(c.image)}</td>
+      <td style="color:var(--blue);font-size:.75rem">${esc(ports)}</td>
+      <td class="edit-cell">${editField("config", cfg, 80)}</td>
+      <td class="edit-cell">${editField("capability", cap, 80)}</td>
+      <td class="edit-cell">${editField("context", ctx, 60)}</td>
+      <td class="edit-cell">${editField("tps", tps, 50)}</td>
+      <td class="edit-cell">${editField("url", url, 100)}</td>
+      <td class="edit-cell">${editField("key", key, 80)}</td>
+      <td>${allowedBadge}</td>
+      <td>${actions}</td>
+    </tr>`;
   });
-  if (r.status === 401) { logout(); return; }
+
+  html += '</tbody></table></div></div>';
+  el.innerHTML = html;
+}
+
+function saveField(name, col, val) {
+  const meta = loadMeta();
+  if (!meta[name]) meta[name] = {};
+  meta[name][col] = val;
+  saveMeta(meta);
+}
+
+function toggleLock(name) {
+  const meta = loadMeta();
+  if (!meta[name]) meta[name] = {};
+  meta[name].locked = !(meta[name].locked !== false);
+  saveMeta(meta);
+  loadData();
+}
+
+// ---- Actions ----
+async function doAction(name, act) {
+  const r = await fetch(`/api/container/${encodeURIComponent(name)}/action?action=${act}`, {
+    method:"POST", headers:{"Authorization":"Bearer "+authKey}
+  });
+  if (r.status===401) { logout(); return; }
   const d = await r.json();
   if (d.ok) setTimeout(loadData, 600);
   else alert(d.error);
 }
 
-// Wire up auth form
+// ---- Init ----
 document.getElementById("key-submit").addEventListener("click", login);
-document.getElementById("key-input").addEventListener("keydown", e => {
-  if (e.key === "Enter") login();
-});
-
-// Init
+document.getElementById("key-input").addEventListener("keydown", e => { if(e.key==="Enter") login(); });
 tryAuth();
 </script>
 </body>
