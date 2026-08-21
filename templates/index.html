@@ -127,6 +127,8 @@ let authKey = "";
 let serverMeta = {};
 let metaDirty = false;
 let metaTimer = null;
+let lastContainers = null; // cached for instant toggle re-render
+let lastAllowedOrder = [];
 let copyMap = {}; // index -> raw value for copy buttons
 
 // ---- Auth ----
@@ -175,6 +177,8 @@ async function loadData() {
   if (r.status===401) { logout(); return; }
   const d = await r.json();
   serverMeta = d.meta || {};
+  lastContainers = d.containers;
+  lastAllowedOrder = d.allowed_order || [];
   renderGPU(d.gpus);
   renderTable(d.containers, d.allowed_order || []);
 }
@@ -309,7 +313,9 @@ function toggleLock(name) {
   if (!serverMeta[name]) serverMeta[name] = {};
   serverMeta[name].locked = !(serverMeta[name].locked !== false);
   queueMetaSave();
-  loadData();
+  // Re-render instantly from cached data + updated serverMeta.
+  // Avoids fetching from server while queueMetaSave's debounce timer is still pending.
+  if (lastContainers) renderTable(lastContainers, lastAllowedOrder);
 }
 
 // ---- Actions ----
