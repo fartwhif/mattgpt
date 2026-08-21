@@ -81,6 +81,8 @@ tbody tr:hover{background:var(--row-hover)}
 .btn:disabled:hover{opacity:.3}
 .btn-copy{background:#1a1a3a;color:var(--muted);padding:2px 6px;margin-left:4px;font-size:.65rem}
 .btn-copy:hover{color:var(--accent);opacity:1}
+.btn-open{background:#1a1a3a;color:var(--muted);padding:2px 6px;margin-left:4px;font-size:.65rem}
+.btn-open:hover{color:var(--accent);opacity:1}
 
 /* Allowed badge */
 .allowed-badge{display:inline-block;font-size:.6rem;padding:1px 5px;border-radius:3px;font-weight:600;margin-left:4px}
@@ -227,7 +229,7 @@ function renderTable(containers, allowedOrder) {
 
   let html = '<div class="section"><div class="section-title">All Containers <span class="section-count">'+all.length+'</span></div>';
   html += '<div class="tbl-wrap"><table><thead><tr>';
-  html += '<th>Lock</th><th>Name</th><th>Status</th><th>Image</th>';
+  html += '<th>Lock</th><th>Name</th><th>Status</th>';
   html += '<th>Model</th><th>Params</th><th>Config</th><th>Capability</th><th>Context</th><th>TPS</th><th>URL</th><th>Key</th>';
   html += '<th>Actions</th></tr></thead><tbody>';
 
@@ -237,7 +239,7 @@ function renderTable(containers, allowedOrder) {
     const lockIcon = locked ? "\u{1F512}" : "\u{1F513}";
     const lockCls = locked ? "" : "unlocked";
 
-    const editField = (col, val, w, copyable) => {
+    const editField = (col, val, w, copyable, openable) => {
       if (locked) {
         const display = (val||"").length > 20 ? (val||"").slice(0,20)+"\u2026" : (val||"");
         let copyBtn = "";
@@ -245,6 +247,9 @@ function renderTable(containers, allowedOrder) {
           const idx = copyIdx++;
           copyMap[idx] = val || "";
           copyBtn = `<button class="btn btn-copy" onclick="copyToClipboard(copyMap[this.dataset.idx])" data-idx="${idx}" title="Copy">\u{1F4CB}</button>`;
+          if (openable && (val||"")) {
+            copyBtn += `<button class="btn btn-open" onclick="openInNewTab(${idx})" data-idx="${idx}" title="Open in new tab">\u{1F310}</button>`;
+          }
         }
         return `<span class="edit-static" title="${esc(val||'')}">${esc(display)}</span>${copyBtn}`;
       }
@@ -279,14 +284,13 @@ function renderTable(containers, allowedOrder) {
       <td><button class="lock-toggle ${lockCls}" onclick="toggleLock('${esc(c.name)}')" title="Lock/unlock edits">${lockIcon}</button></td>
       <td style="font-weight:600">${esc(c.name)}</td>
       <td><span class="badge ${c.state}">${esc(c.state)}</span></td>
-      <td style="color:var(--muted);font-size:.75rem">${esc(c.image)}</td>
       <td class="edit-cell">${editField("model", model, 100)}</td>
       <td class="edit-cell">${editField("params", params, 60)}</td>
       <td class="edit-cell">${editField("config", cfg, 80)}</td>
       <td class="edit-cell">${editField("capability", cap, 80)}</td>
       <td class="edit-cell">${editField("context", ctx, 60)}</td>
       <td class="edit-cell">${editField("tps", tps, 50)}</td>
-      <td class="edit-cell">${editField("url", url, 100, true)}</td>
+      <td class="edit-cell">${editField("url", url, 100, true, true)}</td>
       <td class="edit-cell">${editField("key", key, 80, true)}</td>
       <td>${actions}</td>
     </tr>`;
@@ -312,6 +316,12 @@ function toggleLock(name) {
 }
 
 // ---- Actions ----
+function openInNewTab(idx) {
+  let u = (copyMap[idx] || "").trim();
+  if (!u) return;
+  if (!/^https?:\/\//i.test(u)) u = "http://" + u;
+  window.open(u, "_blank", "noopener");
+}
 function copyToClipboard(text) {
   if (!text) { showToast('Nothing to copy'); return; }
   if (navigator.clipboard) {
