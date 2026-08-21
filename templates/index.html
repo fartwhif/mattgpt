@@ -79,6 +79,8 @@ tbody tr:hover{background:var(--row-hover)}
 .btn-restart{background:#1a1a3a;color:var(--accent)}
 .btn:disabled{opacity:.3;cursor:not-allowed}
 .btn:disabled:hover{opacity:.3}
+.btn-copy{background:#1a1a3a;color:var(--muted);padding:2px 6px;margin-left:4px;font-size:.65rem}
+.btn-copy:hover{color:var(--accent);opacity:1}
 
 /* Allowed badge */
 .allowed-badge{display:inline-block;font-size:.6rem;padding:1px 5px;border-radius:3px;font-weight:600;margin-left:4px}
@@ -123,6 +125,7 @@ const KEY_STORAGE = "cdash_key";
 const META_STORAGE = "cdash_meta";
 const HAS_KEY = {{ 'true' if has_key else 'false' }};
 let authKey = "";
+let copyMap = {}; // index -> raw value for copy buttons
 
 // ---- Auth ----
 function showAuth() {
@@ -163,7 +166,7 @@ async function loadData() {
   if (r.status===401) { logout(); return; }
   const d = await r.json();
   renderGPU(d.gpus);
-  renderTable(d.containers);
+  renderTable(d.containers, d.allowed_order || []);
 }
 
 // ---- GPU ----
@@ -183,12 +186,30 @@ function renderGPU(gpus) {
 // ---- Table ----
 function esc(s) { const d=document.createElement('div'); d.textContent=s||""; return d.innerHTML; }
 
-function renderTable(containers) {
+function renderTable(containers, allowedOrder) {
   const el = document.getElementById("containers-section");
   const meta = loadMeta();
   const all = [...(containers.running||[]), ...(containers.stopped||[])];
 
   if (!all.length) { el.innerHTML='<p class="no-data">No containers found</p>'; return; }
+
+  // Sort: allowed containers first (in .env order), then non-allowed
+  const orderSet = new Set(allowedOrder);
+  all.sort((a, b) => {
+    const aAllowed = orderSet.has(a.name) || orderSet.has(a.id);
+    const bAllowed = orderSet.has(b.name) || orderSet.has(b.id);
+    if (aAllowed && !bAllowed) return -1;
+    if (!aAllowed && bAllowed) return 1;
+    // Both allowed: follow .env order
+    const ai = aAllowed ? allowedOrder.indexOf(a.name) : Infinity;
+    const bi = bAllowed ? allowedOrder.indexOf(b.name) : Infinity;
+    if (ai !== bi && ai !== Infinity && bi !== Infinity) return ai - bi;
+    return 0;
+  });
+
+  // Reset copy map and assign stable indices
+  copyMap = {};
+  let copyIdx = 0;
 
   let html = '<div class="section"><div class="section-title">All Containers <span class="section-count">'+all.length+'</span></div>';
   html += '<div class="tbl-wrap"><table><thead><tr>';
@@ -198,12 +219,21 @@ function renderTable(containers) {
 
   all.forEach(c => {
     const m = meta[c.name] || {};
-    const locked = m.locked !== false; // default locked
-    const lockIcon = locked ? "🔒" : "🔓";
+    const locked = m.locked !== false;
+    const lockIcon = locked ? "\u{1F512}" : "\u{1F513}";
     const lockCls = locked ? "" : "unlocked";
 
-    const editField = (col, val, w) => {
-      if (locked) return `<span class="edit-static">${esc(val||"")}</span>`;
+    const editField = (col, val, w, copyable) => {
+      if (locked) {
+        const display = (val||"").length > 20 ? (val||"").slice(0,20)+"\u2026" : (val||"");
+        let copyBtn = "";
+        if (copyable) {
+          const idx = copyIdx++;
+          copyMap[idx] = val || "";
+          copyBtn = `<button class="btn btn-copy" onclick="copyToClipboard(copyMap[this.dataset.idx])" data-idx="${idx}" title="Copy">\u{1F4CB}</button>`;
+        }
+        return `<span class="edit-static" title="${esc(val||'')}">${esc(display)}</span>${copyBtn}`;
+      }
       return `<input class="edit-input" style="min-width:${w}" value="${esc(val||'')}" onchange="saveField('${esc(c.name)}','${col}',this.value)">`;
     };
 
@@ -219,8 +249,8 @@ function renderTable(containers) {
     const isAllowed = c.allowed === true;
     const rowCls = isAllowed ? "" : "row-gated";
     const allowedBadge = isAllowed
-      ? '<span class="allowed-badge yes">✓</span>'
-      : '<span class="allowed-badge no">✗</span>';
+      ? '<span class="allowed-badge yes">\u2713</span>'
+      : '<span class="allowed-badge no">\u2717</span>';
 
     let actions = "";
     if (isAllowed) {
@@ -230,7 +260,7 @@ function renderTable(containers) {
       else
         actions = `<button class="btn btn-start" onclick="doAction('${esc(c.name)}','start')">Start</button>`;
     } else {
-      actions = `<button class="btn btn-stop" disabled title="Not in allowlist">—</button>`;
+      actions = `<button class="btn btn-stop" disabled title="Not in allowlist">\u2014</button>`;
     }
 
     html += `<tr class="${rowCls}">
@@ -243,8 +273,8 @@ function renderTable(containers) {
       <td class="edit-cell">${editField("capability", cap, 80)}</td>
       <td class="edit-cell">${editField("context", ctx, 60)}</td>
       <td class="edit-cell">${editField("tps", tps, 50)}</td>
-      <td class="edit-cell">${editField("url", url, 100)}</td>
-      <td class="edit-cell">${editField("key", key, 80)}</td>
+      <td class="edit-cell">${editField("url", url, 100, true)}</td>
+      <td class="edit-cell">${editField("key", key, 80, true)}</td>
       <td>${allowedBadge}</td>
       <td>${actions}</td>
     </tr>`;
@@ -270,6 +300,58 @@ function toggleLock(name) {
 }
 
 // ---- Actions ----
+function copyToClipboard(text) {
+  if (!text) { showToast('Nothing to copy'); return; }
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      showToast('Copied!');
+    }).catch(() => {
+      showCopyModal(text);
+    });
+    return;
+  }
+  showCopyModal(text);
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:2rem;left:50%;transform:translateX(-50%);background:#12121a;border:1px solid #1e1e2e;color:#e0e0e8;padding:8px 20px;border-radius:8px;font-size:.85rem;z-index:10000;font-family:Inter,system-ui,sans-serif;box-shadow:0 4px 12px rgba(0,0,0,.5)';
+  document.body.appendChild(t);
+  setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .3s'; }, 1200);
+  setTimeout(() => t.remove(), 1500);
+}
+
+function showCopyModal(text) {
+  const overlay = document.createElement('div');
+  overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:9999';
+  overlay.onclick = (e) => { if(e.target===overlay) overlay.remove(); };
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#12121a;border:1px solid #1e1e2e;border-radius:12px;padding:1.5rem;max-width:90vw;width:500px';
+  const label = document.createElement('div');
+  label.textContent = 'Press Ctrl+C to copy';
+  label.style.cssText = 'color:#6b6b80;font-size:.8rem;margin-bottom:.5rem;font-family:Inter,system-ui,sans-serif';
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'width:100%;padding:10px;background:#0a0a0f;border:1px solid #1e1e2e;border-radius:6px;color:#e0e0e8;font-size:.85rem;font-family:monospace;resize:none;outline:none';
+  ta.rows = 3;
+  box.appendChild(label);
+  box.appendChild(ta);
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  ta.focus();
+  ta.setSelectionRange(0, 99999);
+}
+
+// Event delegation for copy buttons
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.btn-copy');
+  if (btn) {
+    const idx = btn.getAttribute('data-idx');
+    const text = copyMap[idx];
+    if (text !== undefined) copyToClipboard(text);
+  }
+});
 async function doAction(name, act) {
   const r = await fetch(`/api/container/${encodeURIComponent(name)}/action?action=${act}`, {
     method:"POST", headers:{"Authorization":"Bearer "+authKey}

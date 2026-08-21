@@ -125,9 +125,11 @@ def api_data(authorization: str = Header(None)):
     require_auth(authorization)
     gpus = get_gpu_info()
     containers, docker_available = list_containers()
+    allowed_order = [x for x in os.environ.get("ALLOWED_CONTAINERS", "").split(",") if x]
     return {
         "gpus": gpus,
         "containers": containers,
+        "allowed_order": allowed_order,
         "docker_available": docker_available,
     }
 
