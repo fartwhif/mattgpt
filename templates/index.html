@@ -227,9 +227,9 @@ function renderTable(containers, allowedOrder) {
 
   let html = '<div class="section"><div class="section-title">All Containers <span class="section-count">'+all.length+'</span></div>';
   html += '<div class="tbl-wrap"><table><thead><tr>';
-  html += '<th>Lock</th><th>Name</th><th>Status</th><th>Image</th><th>Ports</th>';
+  html += '<th>Lock</th><th>Name</th><th>Status</th><th>Image</th>';
   html += '<th>Model</th><th>Params</th><th>Config</th><th>Capability</th><th>Context</th><th>TPS</th><th>URL</th><th>Key</th>';
-  html += '<th>Allowed</th><th>Actions</th></tr></thead><tbody>';
+  html += '<th>Actions</th></tr></thead><tbody>';
 
   all.forEach(c => {
     const m = meta[c.name] || {};
@@ -261,13 +261,8 @@ function renderTable(containers, allowedOrder) {
     const model = m.model || "";
     const params = m.params || "";
 
-    const ports = (c.ports||[]).join(", ");
-
-    const isAllowed = c.allowed === true;
+    const isAllowed = orderSet.has(c.name) || orderSet.has(c.id);
     const rowCls = isAllowed ? "" : "row-gated";
-    const allowedBadge = isAllowed
-      ? '<span class="allowed-badge yes">\u2713</span>'
-      : '<span class="allowed-badge no">\u2717</span>';
 
     let actions = "";
     if (isAllowed) {
@@ -285,7 +280,6 @@ function renderTable(containers, allowedOrder) {
       <td style="font-weight:600">${esc(c.name)}</td>
       <td><span class="badge ${c.state}">${esc(c.state)}</span></td>
       <td style="color:var(--muted);font-size:.75rem">${esc(c.image)}</td>
-      <td style="color:var(--blue);font-size:.75rem">${esc(ports)}</td>
       <td class="edit-cell">${editField("model", model, 100)}</td>
       <td class="edit-cell">${editField("params", params, 60)}</td>
       <td class="edit-cell">${editField("config", cfg, 80)}</td>
@@ -294,7 +288,6 @@ function renderTable(containers, allowedOrder) {
       <td class="edit-cell">${editField("tps", tps, 50)}</td>
       <td class="edit-cell">${editField("url", url, 100, true)}</td>
       <td class="edit-cell">${editField("key", key, 80, true)}</td>
-      <td>${allowedBadge}</td>
       <td>${actions}</td>
     </tr>`;
   });
