@@ -20,6 +20,15 @@ if [ -n "$WG_PRIVATE_KEY" ] && [ -n "$WG_PEER_PUBLIC_KEY" ] && [ -n "$WG_PEER_EN
   # Use wg-quick but ignore route errors (route may already exist)
   wg-quick up wg0 || true
 
+  # WireGuard's default route (table 51820, consulted before main) would
+  # swallow local traffic. Keep the host gateway (host.docker.internal,
+  # e.g. the UPS feed) on the docker bridge instead.
+  HOST_GW=$(python3 -c "import socket; print(socket.gethostbyname('host.docker.internal'))" 2>/dev/null || true)
+  BRIDGE_GW=$(ip -4 route show | awk '/^default/ {print $3; exit}')
+  if [ -n "$HOST_GW" ] && [ -n "$BRIDGE_GW" ]; then
+    ip route replace ${HOST_GW}/32 via ${BRIDGE_GW} dev eth0 table 51820 2>/dev/null || true
+  fi
+
   echo "WireGuard tunnel established"
   wg show
 else

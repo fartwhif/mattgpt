@@ -52,5 +52,16 @@
     "params": "27B",
     "model": "Qwen3.8",
     "key": "a24501767075e1824ae9b8fe92e42177580e0bdf7cc9a443dfe4b13293230f4d"
+  },
+  "minithink": {
+    "locked": true,
+    "url": "https://minithink.mattgpt.esfbc.com/",
+    "model": "Qwen3.8",
+    "params": "27B",
+    "config": "VBR,Q3_K_XL",
+    "capability": "Text-to-Text",
+    "context": "24576",
+    "tps": "3",
+    "key": "a24501767075e1824ae9b8fe92e42177580e0bdf7cc9a443dfe4b13293230f4d"
   }
 }

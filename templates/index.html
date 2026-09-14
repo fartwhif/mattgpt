@@ -38,6 +38,11 @@ h1.title{font-size:1.5rem;font-weight:600;margin-bottom:.25rem;letter-spacing:-.
 .gpu-bar-fill{height:100%;border-radius:3px}
 .gpu-bar-fill.green{background:var(--green)}.gpu-bar-fill.amber{background:var(--amber)}.gpu-bar-fill.red{background:var(--red)}
 .gpu-stats{display:flex;gap:1.5rem;margin-top:.5rem;font-size:.8rem;color:var(--muted)}
+.core-grid{display:flex;gap:3px;height:52px;margin-top:.6rem}
+.core-col{flex:1;background:#1a1a2a;border-radius:2px;display:flex;align-items:flex-end;overflow:hidden;min-width:5px}
+.core-bar{width:100%;border-radius:2px 2px 0 0}
+.core-bar.green{background:var(--green)}.core-bar.amber{background:var(--amber)}.core-bar.red{background:var(--red)}
+.power-val{font-size:1.5rem;font-weight:600}
 
 /* Section headers */
 .section{margin-bottom:1.5rem}
@@ -113,9 +118,10 @@ tr.row-gated{opacity:.55}
 <div id="dashboard">
   <h1 class="title">mattgpt</h1>
   <p class="subtitle">
-    <span>Container dashboard &amp; GPU status</span>
+    <span>Container dashboard, system meters &amp; GPU status</span>
     <button class="logout-btn" onclick="logout()">Lock</button>
   </p>
+  <div id="system-section" class="gpu-bar"></div>
   <div id="gpu-section" class="gpu-bar"></div>
   <div id="containers-section"></div>
 </div>
@@ -131,6 +137,8 @@ let metaDirty = false;
 let metaTimer = null;
 let lastContainers = null; // cached for instant toggle re-render
 let lastAllowedOrder = [];
+let lastTableJson = "";
+let pollTimer = null;
 let copyMap = {}; // index -> raw value for copy buttons
 
 // ---- Auth ----
@@ -143,6 +151,7 @@ function showDashboard() {
   document.getElementById("auth-screen").style.display = "none";
   document.getElementById("dashboard").style.display = "block";
   document.getElementById("refresh-btn").style.display = "block";
+  startPolling();
 }
 async function verifyKey(key) {
   const r = await fetch("/api/auth", {method:"POST", body:key, headers:{"Content-Type":"text/plain"}});
@@ -160,7 +169,8 @@ async function login() {
   if (await verifyKey(key)) { authKey=key; localStorage.setItem(KEY_STORAGE,key); err.style.display="none"; showDashboard(); loadData(); }
   else { err.style.display="block"; err.textContent="Invalid key"; }
 }
-function logout() { authKey=""; localStorage.removeItem(KEY_STORAGE); showAuth(); document.getElementById("key-input").value=""; }
+function logout() { authKey=""; localStorage.removeItem(KEY_STORAGE); if (pollTimer) { clearInterval(pollTimer); pollTimer=null; } showAuth(); document.getElementById("key-input").value=""; }
+function startPolling() { if (!pollTimer) pollTimer = setInterval(loadData, 3000); }
 
 // ---- Meta (server-side) ----
 function flushMeta() { metaDirty = false; }
@@ -181,8 +191,15 @@ async function loadData() {
   serverMeta = d.meta || {};
   lastContainers = d.containers;
   lastAllowedOrder = d.allowed_order || [];
+  // Only re-render the (editable) table when containers actually changed,
+  // so 3s polling doesn't clobber in-progress edits.
+  const cj = JSON.stringify(d.containers);
+  if (cj !== lastTableJson) {
+    lastTableJson = cj;
+    renderTable(d.containers, d.allowed_order || []);
+  }
   renderGPU(d.gpus);
-  renderTable(d.containers, d.allowed_order || []);
+  renderSystem(d.system);
 }
 
 // ---- GPU ----
@@ -197,6 +214,34 @@ function renderGPU(gpus) {
     <div class="gpu-row"><span class="gpu-label">Util</span><span class="gpu-val">${g.util_pct}%</span>
       <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(g.util_pct)}" style="width:${g.util_pct}%"></div></div></div>
     <div class="gpu-stats"><span>${g.temp_c}°C</span><span>${g.pct}% VRAM</span></div></div>`).join("");
+}
+
+// ---- System meters ----
+function renderSystem(sys) {
+  const el = document.getElementById("system-section");
+  if (!sys) return;
+  let html = "";
+  if (sys.cpu) {
+    html += `<div class="gpu-card"><h2>CPU</h2>
+    <div class="gpu-row"><span class="gpu-label">Total</span><span class="gpu-val">${sys.cpu.pct}%</span>
+      <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(sys.cpu.pct)}" style="width:${sys.cpu.pct}%"></div></div></div>
+    <div class="core-grid">${(sys.cpu.cores||[]).map((c,i)=>`<div class="core-col" title="Core ${i+1}: ${c}%"><div class="core-bar ${barClass(c)}" style="height:${c}%"></div></div>`).join("")}</div>
+    <div class="gpu-stats"><span>${sys.temp ? sys.temp.celsius + "°C" : "temp n/a"}</span><span>${(sys.cpu.cores||[]).length} threads</span></div></div>`;
+  }
+  if (sys.ram) {
+    html += `<div class="gpu-card"><h2>RAM</h2>
+    <div class="gpu-row"><span class="gpu-label">Memory</span><span class="gpu-val">${sys.ram.used_gb} / ${sys.ram.total_gb} GB</span>
+      <div class="gpu-bar-track"><div class="gpu-bar-fill ${barClass(sys.ram.pct)}" style="width:${sys.ram.pct}%"></div></div></div>
+    <div class="gpu-stats"><span>${sys.ram.pct}% used</span></div></div>`;
+  }
+  if (sys.power) {
+    const p = sys.power;
+    html += `<div class="gpu-card"><h2>Power</h2>
+    <div class="gpu-row"><span class="gpu-label">Mains</span><span class="gpu-val power-val">${p.watts != null ? p.watts + " W" : "—"}</span></div></div>`;
+  } else {
+    html += '<div class="gpu-card"><h2>Power</h2><p class="no-data" style="padding:1rem 0">UPS unreachable</p></div>';
+  }
+  el.innerHTML = html;
 }
 
 // ---- Table ----
