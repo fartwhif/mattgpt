@@ -8,24 +8,21 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./services.yaml:/app/services.yaml:ro
       - ./meta.json:/app/meta.json
+      # GPU: this host has no nvidia-container-toolkit, so expose the device
+      # nodes directly; nvidia-smi ships in the image (nvidia-utils-595).
     env_file:
       - .env
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    environment:
-      - NVIDIA_VISIBLE_DEVICES=all
-      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+    devices:
+      - /dev/nvidiactl:/dev/nvidiactl
+      - /dev/nvidia0:/dev/nvidia0
+      - /dev/nvidia-uvm:/dev/nvidia-uvm
+      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
     cap_add:
       - NET_ADMIN
     sysctls:
       - net.ipv4.conf.all.src_valid_mark=1
-    deploy:
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: all
-              capabilities: [gpu]
     restart: unless-stopped
 
 networks:

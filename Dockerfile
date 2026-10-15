@@ -4,6 +4,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 python3-pip python3-venv \
     wireguard \
     iproute2 \
+    nvidia-utils-595 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN python3 -m venv /opt/venv

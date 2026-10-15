@@ -248,6 +248,16 @@ if _pt0 is not None:
     _last_cpu = (_pt0, _pc0)
 
 
+def image_label(c) -> str:
+    try:
+        img = c.image
+        return (img.tags or [img.short_id])[0]
+    except Exception:
+        # Image deleted after the container was created; show the
+        # creation-time reference instead of failing the whole payload.
+        return c.attrs.get("Config", {}).get("Image", "") or c.short_id
+
+
 def list_containers():
     client = get_docker()
     if client is None:
@@ -267,7 +277,7 @@ def list_containers():
             "name": c.name,
             "id": cid,
             "state": c.status,
-            "image": (c.image.tags or [c.image.short_id])[0],
+            "image": image_label(c),
             "created": c.attrs.get("Created", ""),
             "ports": [],
         }

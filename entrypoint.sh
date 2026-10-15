@@ -19,6 +19,12 @@ if [ -n "$WG_PRIVATE_KEY" ] && [ -n "$WG_PEER_PUBLIC_KEY" ] && [ -n "$WG_PEER_EN
 
   # Use wg-quick but ignore route errors (route may already exist)
   wg-quick up wg0 || true
+  # Keep the docker bridge subnet on eth0: full-tunnel WireGuard (table
+  # 51820) would otherwise route replies to the bridge gateway
+  # (docker-proxy's local end for host-mapped ports) via wg0 and drop them.
+  BRIDGE_NET=$(ip -4 route show table main | awk '/scope link/ {print $1; exit}')
+  [ -n "$BRIDGE_NET" ] && ip route replace ${BRIDGE_NET} dev eth0 table 51820 2>/dev/null || true
+
 
   # WireGuard's default route (table 51820, consulted before main) would
   # swallow local traffic. Keep the host gateway (host.docker.internal,
