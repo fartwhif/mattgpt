@@ -8,17 +8,20 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./services.yaml:/app/services.yaml:ro
       - ./meta.json:/app/meta.json
-      # GPU: this host has no nvidia-container-toolkit, so expose the device
-      # nodes directly; nvidia-smi ships in the image (nvidia-utils-595).
+    # GPU: via the nvidia container toolkit (installed on this host), which
+    # mounts the HOST driver userspace (595.99.02) over the image's. The CUDA
+    # base image bakes 595.91.07 libs + nvidia-smi, and raw `devices:` leaves
+    # those in place -> "Failed to initialize NVML: Driver/library version
+    # mismatch" against the 595.99.02 kernel module.
+    runtime: nvidia
+    gpus: all
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
     env_file:
       - .env
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    devices:
-      - /dev/nvidiactl:/dev/nvidiactl
-      - /dev/nvidia0:/dev/nvidia0
-      - /dev/nvidia-uvm:/dev/nvidia-uvm
-      - /dev/nvidia-uvm-tools:/dev/nvidia-uvm-tools
     cap_add:
       - NET_ADMIN
     sysctls:
